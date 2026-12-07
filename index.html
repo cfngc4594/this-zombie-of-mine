@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>此疫吾家</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c0c0e'/%3E%3Ccircle cx='16' cy='13' r='4.5' fill='%23dcd6ca'/%3E%3Cpath d='M13.5 16h5l1.2 9h-7.4z' fill='%23dcd6ca'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="phase-pre">
+  <!-- Full-Bleed Cutaway Canvas -->
+  <canvas id="shelter-canvas"></canvas>
+
+  <div id="fx-grain" aria-hidden="true"></div>
+  <div id="fx-heartbeat" aria-hidden="true"></div>
+  <div id="fx-sanity" aria-hidden="true"></div>
+
+  <!-- MINIMAL TITLE SCREEN -->
+  <section id="title-screen" class="title-screen active">
+    <div class="title-scrim"></div>
+    <div class="title-left">
+      <h1 class="title-main">此疫吾家</h1>
+      <div class="title-sub">THIS ZOMBIE OF MINE</div>
+      <nav class="title-menu">
+        <button id="btn-start-new" class="menu-link primary">开始</button>
+        <button id="btn-continue" class="menu-link hidden">继续</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- MINIMAL PHASE INTERTITLE -->
+  <section id="phase-overlay" class="intertitle-screen hidden" role="dialog" aria-modal="true">
+    <div class="intertitle-inner">
+      <div id="phase-day-label" class="ink-kicker">第 1 天</div>
+      <h2 id="phase-title" class="intertitle-heading">最后的晴日</h2>
+      <p id="phase-text" class="intertitle-body"></p>
+      <button id="btn-phase-continue" class="chalk-btn primary">继续</button>
+    </div>
+  </section>
+
+  <!-- SPARE, BREATHING CORNER HUD -->
+  <div id="game-hud" class="hidden">
+    <!-- TOP-LEFT: Day, Clock, Bare Seismograph Line, Quiet Controls -->
+    <div id="hud-tl" class="hud-corner hud-tl">
+      <div class="day-row">
+        <span id="hud-day" class="hud-day">第 1 天</span>
+        <svg class="analog-clock" viewBox="0 0 36 36" aria-hidden="true">
+          <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.5" />
+          <line id="clock-hand-hour" x1="18" y1="18" x2="18" y2="10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          <line id="clock-hand-min" x1="18" y1="18" x2="25" y2="18" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.7" />
+        </svg>
+        <span id="hud-time-label" class="hud-time-label">14:30</span>
+      </div>
+      <div class="hud-tools">
+        <button id="btn-pause" class="raw-icon-btn" title="暂停"></button>
+        <button id="btn-speed" class="raw-icon-btn text-btn" title="流速">1x</button>
+        <button id="btn-lights" class="raw-icon-btn" title="灯"></button>
+        <button id="btn-mute" class="raw-icon-btn" title="声音"></button>
+        <div class="noise-mini" id="noise-panel" title="噪音">
+          <canvas id="noise-wave-canvas" width="96" height="18"></canvas>
+          <span id="hud-noise-val" class="noise-db">6</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP-RIGHT: Clean Portrait Stack -->
+    <div id="hud-tr" class="hud-corner hud-tr">
+      <div id="survivor-cards" class="portrait-stack"></div>
+    </div>
+
+    <!-- BOTTOM-LEFT: Single Fading Whisper + Subtle Journal Link -->
+    <div id="hud-bl" class="hud-corner hud-bl">
+      <div id="whisper-feed" class="whisper-feed"></div>
+      <button id="btn-open-journal" class="ghost-link">手记</button>
+    </div>
+
+    <!-- BOTTOM-RIGHT: Painted Supply Icons + Single Next-Period Button -->
+    <div id="hud-br" class="hud-corner hud-br">
+      <div class="supply-ledger" id="hud-resources">
+        <div class="sup-item" title="罐头"><img class="item-icon" src="./assets/item_food.png" alt="罐头" /><strong id="res-food">4</strong></div>
+        <div class="sup-item" title="饮水"><img class="item-icon" src="./assets/item_water.png" alt="饮水" /><strong id="res-water">5</strong></div>
+        <div class="sup-item" title="木板"><img class="item-icon" src="./assets/item_wood.png" alt="木板" /><strong id="res-wood">4</strong></div>
+        <div class="sup-item" title="零件"><img class="item-icon" src="./assets/item_parts.png" alt="零件" /><strong id="res-parts">3</strong></div>
+        <div class="sup-item" title="绷带"><img class="item-icon" src="./assets/item_meds.png" alt="绷带" /><strong id="res-meds">2</strong></div>
+        <div class="sup-item" title="抗生素"><img class="item-icon" src="./assets/item_antibiotics.png" alt="抗生素" /><strong id="res-antibiotics">1</strong></div>
+      </div>
+      <button id="btn-next-period" class="chalk-btn sm"><span id="next-period-label">下一时段</span></button>
+    </div>
+
+    <!-- COMPACT IN-WORLD ACTION MENU -->
+    <div id="station-popover" class="station-popover hidden">
+      <div class="popover-head">
+        <span id="popover-title">灶台</span>
+        <button id="popover-close" class="close-x" aria-label="关闭">×</button>
+      </div>
+      <div id="popover-actions" class="popover-actions"></div>
+    </div>
+  </div>
+
+  <!-- SLIDE-OUT JOURNAL DRAWER -->
+  <aside id="journal-drawer" class="journal-drawer hidden" role="dialog" aria-modal="false">
+    <div class="drawer-head">
+      <div class="drawer-tabs">
+        <button class="drawer-tab active" data-tab="log">手记</button>
+        <button class="drawer-tab" data-tab="radio">电台</button>
+      </div>
+      <button id="btn-close-journal" class="close-x" aria-label="关闭">×</button>
+    </div>
+    <div id="tab-log" class="drawer-body active">
+      <div id="event-log" class="event-log"></div>
+    </div>
+    <div id="tab-radio" class="drawer-body hidden">
+      <div class="radio-card">
+        <div class="radio-freq">FM 94.6</div>
+        <div id="radio-current" class="radio-current">无信号。</div>
+      </div>
+      <ul id="clue-list" class="clue-list"></ul>
+    </div>
+  </aside>
+
+  <!-- DOOR KNOCK & HOLD-BREATH MODAL (Clean, Tense, Zero Clutter) -->
+  <section id="knock-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="dossier-card knock-card">
+      <div class="knock-grid">
+        <div class="peephole-col">
+          <div class="peephole-frame" id="peephole-trigger" title="看猫眼">
+            <canvas id="peephole-canvas" width="248" height="248"></canvas>
+            <div id="peephole-veil" class="peephole-veil">
+              <span>看猫眼</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="knock-col">
+          <div id="knock-transcript" class="knock-transcript"></div>
+
+          <div id="breath-box" class="breath-box">
+            <div class="meter-pair">
+              <div class="meter-row">
+                <div class="meter-label"><span>门外动静</span><span id="knock-light-warn" class="light-warn hidden">灯亮着</span></div>
+                <div class="meter-track"><div id="knock-suspicion-bar" class="meter-fill blood" style="width: 65%"></div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-label"><span>屏息</span></div>
+                <div class="meter-track"><div id="breath-oxygen-bar" class="meter-fill bone" style="width: 100%"></div></div>
+              </div>
+            </div>
+            <button id="btn-hold-breath" class="btn-hold-breath" type="button">
+              <span id="hold-breath-label">按住屏息（Space）</span>
+            </button>
+          </div>
+
+          <div id="knock-action-row" class="knock-action-row">
+            <button id="btn-knock-peek" class="chalk-btn sm">看猫眼</button>
+            <button id="btn-knock-lights" class="chalk-btn sm">关灯</button>
+            <button id="btn-knock-talk" class="chalk-btn sm">出声</button>
+            <button id="btn-knock-open" class="chalk-btn sm primary"><span id="knock-open-text">开门</span></button>
+            <button id="btn-knock-brace" class="chalk-btn sm alert hidden">顶住门</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OLD ZHOU ROOM MODAL (No Meta Suspicion %, Pure Human Horror!) -->
+  <section id="neighbor-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="dossier-card neighbor-card">
+      <div class="dossier-head">
+        <h2>老周</h2>
+        <button id="btn-neighbor-close" class="close-x" aria-label="关闭">×</button>
+      </div>
+
+      <div class="neighbor-grid">
+        <div class="neighbor-left">
+          <div class="nb-portrait-frame">
+            <canvas id="neighbor-portrait-canvas" width="200" height="200"></canvas>
+          </div>
+          <div id="nb-status-line" class="nb-status-line">38.6°C · 未锁</div>
+        </div>
+
+        <div class="neighbor-right">
+          <blockquote id="nb-quote" class="nb-quote"></blockquote>
+          <div id="nb-inspect-actions" class="nb-row"></div>
+          <div id="nb-decision-actions" class="nb-row"></div>
+          <ul id="nb-notes-list" class="nb-notes-list"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NIGHT SCAVENGE MODAL -->
+  <section id="night-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="dossier-card night-card">
+      <div class="dossier-head">
+        <h2>入夜</h2>
+        <button id="btn-night-close" class="close-x" aria-label="关闭">×</button>
+      </div>
+      <div id="night-modal-body" class="night-modal-body"></div>
+    </div>
+  </section>
+
+  <!-- MORAL CHOICE MODAL -->
+  <section id="choice-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="dossier-card choice-card">
+      <h2 id="choice-title"></h2>
+      <p id="choice-body" class="choice-body"></p>
+      <div id="choice-buttons" class="choice-buttons"></div>
+    </div>
+  </section>
+
+  <!-- ENDING SCREEN -->
+  <section id="ending-screen" class="intertitle-screen hidden" role="dialog" aria-modal="true">
+    <div class="ending-inner">
+      <h2 id="ending-title" class="intertitle-heading"></h2>
+      <p id="ending-epilogue" class="intertitle-body"></p>
+      <div id="ending-truth-box" class="ending-truth-box"></div>
+      <div id="ending-meta" class="ending-meta"></div>
+      <button id="btn-restart-game" class="chalk-btn primary">重来</button>
+    </div>
+  </section>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
