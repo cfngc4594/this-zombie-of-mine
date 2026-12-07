@@ -8,14 +8,15 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="phase-pre">
-  <!-- Full-Bleed Cutaway Canvas -->
+  <!-- Full-Bleed Three.js 3D Cutaway Canvas + 2D Projected Overlay Canvas -->
   <canvas id="shelter-canvas"></canvas>
+  <canvas id="overlay-canvas"></canvas>
 
   <div id="fx-grain" aria-hidden="true"></div>
   <div id="fx-heartbeat" aria-hidden="true"></div>
   <div id="fx-sanity" aria-hidden="true"></div>
 
-  <!-- MINIMAL TITLE SCREEN -->
+  <!-- MINIMAL TITLE SCREEN OVER LIVE 3D CUTAWAY -->
   <section id="title-screen" class="title-screen active">
     <div class="title-scrim"></div>
     <div class="title-left">
@@ -38,53 +39,74 @@
     </div>
   </section>
 
-  <!-- SPARE, BREATHING CORNER HUD -->
+  <!-- AUTHENTIC THIS WAR OF MINE HUD -->
   <div id="game-hud" class="hidden">
-    <!-- TOP-LEFT: Day, Clock, Bare Seismograph Line, Quiet Controls -->
+    <!-- TOP-LEFT: Torn White Paper Day/Clock Strip + Charcoal Brush Ribbons -->
     <div id="hud-tl" class="hud-corner hud-tl">
-      <div class="day-row">
-        <span id="hud-day" class="hud-day">第 1 天</span>
-        <svg class="analog-clock" viewBox="0 0 36 36" aria-hidden="true">
-          <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.5" />
-          <line id="clock-hand-hour" x1="18" y1="18" x2="18" y2="10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-          <line id="clock-hand-min" x1="18" y1="18" x2="25" y2="18" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity="0.7" />
-        </svg>
-        <span id="hud-time-label" class="hud-time-label">14:30</span>
+      <div class="paper-tape-wrap">
+        <div class="twom-paper-tape">
+          <div class="paper-day" id="hud-day">第 <span id="hud-day-num" class="paper-day-num">1</span> 天</div>
+          <svg class="analog-clock" viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="14.5" fill="none" stroke="currentColor" stroke-width="1.8" opacity="0.65" />
+            <circle cx="18" cy="18" r="1.4" fill="currentColor" />
+            <line id="clock-hand-hour" x1="18" y1="18" x2="18" y2="10" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            <line id="clock-hand-min" x1="18" y1="18" x2="25" y2="18" stroke="#9e2a22" stroke-width="1.4" stroke-linecap="round" />
+          </svg>
+          <span id="hud-time-label" class="paper-clock">14:30</span>
+          <div class="paper-noise" id="noise-panel" title="噪音分贝">
+            <canvas id="noise-wave-canvas" width="54" height="16"></canvas>
+            <span id="hud-noise-val" class="paper-db">7</span><span class="paper-db-unit">dB</span>
+          </div>
+        </div>
       </div>
-      <div class="hud-tools">
-        <button id="btn-pause" class="raw-icon-btn" title="暂停"></button>
-        <button id="btn-speed" class="raw-icon-btn text-btn" title="流速">1x</button>
-        <button id="btn-lights" class="raw-icon-btn" title="灯"></button>
-        <button id="btn-mute" class="raw-icon-btn" title="声音"></button>
-        <div class="noise-mini" id="noise-panel" title="噪音">
-          <canvas id="noise-wave-canvas" width="96" height="18"></canvas>
-          <span id="hud-noise-val" class="noise-db">6</span>
+
+      <div class="twom-ribbon-stack">
+        <button id="btn-things" class="twom-ribbon" type="button">
+          <span class="ribbon-bar"><span class="ribbon-text">物资</span></span>
+          <span class="ribbon-icon" id="icon-things" aria-hidden="true"></span>
+        </button>
+
+        <button id="btn-next-period" class="twom-ribbon" type="button">
+          <span class="ribbon-bar"><span class="ribbon-text" id="next-period-label">结束时段</span></span>
+          <span class="ribbon-icon" id="icon-next-period" aria-hidden="true"></span>
+        </button>
+
+        <button id="btn-open-journal" class="twom-ribbon sm" type="button">
+          <span class="ribbon-bar"><span class="ribbon-text">手记</span></span>
+          <span class="ribbon-icon" id="icon-journal" aria-hidden="true"></span>
+        </button>
+
+        <button id="btn-neighbor-ribbon" class="twom-ribbon accent hidden" type="button">
+          <span class="ribbon-bar"><span class="ribbon-text" id="neighbor-ribbon-text">201 老周</span></span>
+        </button>
+      </div>
+
+      <!-- Toggleable Charcoal Supply Strip (Opens from "物资" Ribbon) -->
+      <div id="things-panel" class="things-panel hidden" role="region" aria-label="物资">
+        <div class="things-grid" id="hud-resources">
+          <div class="thing-cell" title="罐头"><img class="item-icon" src="./assets/item_food.png" alt="罐头" /><div class="thing-meta"><span class="thing-name">罐头</span><strong id="res-food">4</strong></div></div>
+          <div class="thing-cell" title="饮水"><img class="item-icon" src="./assets/item_water.png" alt="饮水" /><div class="thing-meta"><span class="thing-name">饮水</span><strong id="res-water">5</strong></div></div>
+          <div class="thing-cell" title="木板"><img class="item-icon" src="./assets/item_wood.png" alt="木板" /><div class="thing-meta"><span class="thing-name">木板</span><strong id="res-wood">4</strong></div></div>
+          <div class="thing-cell" title="零件"><img class="item-icon" src="./assets/item_parts.png" alt="零件" /><div class="thing-meta"><span class="thing-name">零件</span><strong id="res-parts">3</strong></div></div>
+          <div class="thing-cell" title="绷带"><img class="item-icon" src="./assets/item_meds.png" alt="绷带" /><div class="thing-meta"><span class="thing-name">绷带</span><strong id="res-meds">2</strong></div></div>
+          <div class="thing-cell" title="抗生素"><img class="item-icon" src="./assets/item_antibiotics.png" alt="抗生素" /><div class="thing-meta"><span class="thing-name">抗生素</span><strong id="res-antibiotics">1</strong></div></div>
         </div>
       </div>
     </div>
 
-    <!-- TOP-RIGHT: Clean Portrait Stack -->
+    <!-- TOP-RIGHT: Quiet Minimal Floating Monochrome Utility Controls -->
     <div id="hud-tr" class="hud-corner hud-tr">
-      <div id="survivor-cards" class="portrait-stack"></div>
-    </div>
-
-    <!-- BOTTOM-LEFT: Single Fading Whisper + Subtle Journal Link -->
-    <div id="hud-bl" class="hud-corner hud-bl">
-      <div id="whisper-feed" class="whisper-feed"></div>
-      <button id="btn-open-journal" class="ghost-link">手记</button>
-    </div>
-
-    <!-- BOTTOM-RIGHT: Painted Supply Icons + Single Next-Period Button -->
-    <div id="hud-br" class="hud-corner hud-br">
-      <div class="supply-ledger" id="hud-resources">
-        <div class="sup-item" title="罐头"><img class="item-icon" src="./assets/item_food.png" alt="罐头" /><strong id="res-food">4</strong></div>
-        <div class="sup-item" title="饮水"><img class="item-icon" src="./assets/item_water.png" alt="饮水" /><strong id="res-water">5</strong></div>
-        <div class="sup-item" title="木板"><img class="item-icon" src="./assets/item_wood.png" alt="木板" /><strong id="res-wood">4</strong></div>
-        <div class="sup-item" title="零件"><img class="item-icon" src="./assets/item_parts.png" alt="零件" /><strong id="res-parts">3</strong></div>
-        <div class="sup-item" title="绷带"><img class="item-icon" src="./assets/item_meds.png" alt="绷带" /><strong id="res-meds">2</strong></div>
-        <div class="sup-item" title="抗生素"><img class="item-icon" src="./assets/item_antibiotics.png" alt="抗生素" /><strong id="res-antibiotics">1</strong></div>
+      <div class="hud-tools">
+        <button id="btn-pause" class="raw-icon-btn" title="暂停"></button>
+        <button id="btn-speed" class="raw-icon-btn text-btn" title="流速">1x</button>
+        <button id="btn-lights" class="raw-icon-btn" title="室内灯光"></button>
+        <button id="btn-mute" class="raw-icon-btn" title="声音"></button>
       </div>
-      <button id="btn-next-period" class="chalk-btn sm"><span id="next-period-label">下一时段</span></button>
+    </div>
+
+    <!-- BOTTOM-RIGHT: Iconic Torn-White-Bordered B&W Polaroid Stack -->
+    <div id="hud-br" class="hud-corner hud-br">
+      <div id="survivor-cards" class="polaroid-stack"></div>
     </div>
 
     <!-- COMPACT IN-WORLD ACTION MENU -->
@@ -118,7 +140,7 @@
     </div>
   </aside>
 
-  <!-- DOOR KNOCK & HOLD-BREATH MODAL (Clean, Tense, Zero Clutter) -->
+  <!-- DOOR KNOCK & HOLD-BREATH MODAL -->
   <section id="knock-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="dossier-card knock-card">
       <div class="knock-grid">
@@ -162,7 +184,7 @@
     </div>
   </section>
 
-  <!-- OLD ZHOU ROOM MODAL (No Meta Suspicion %, Pure Human Horror!) -->
+  <!-- OLD ZHOU ROOM MODAL -->
   <section id="neighbor-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="dossier-card neighbor-card">
       <div class="dossier-head">

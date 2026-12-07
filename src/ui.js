@@ -1,4 +1,4 @@
-// Ultra-Minimal Human-Crafted Indie UI Controller
+// Authentic "This War of Mine" Torn-Paper & Polaroid Stack UI Controller
 import { PERIODS, STATIONS, SCAVENGE_LOCATIONS } from './data.js';
 import { SVG_ICONS } from './art.js';
 
@@ -9,6 +9,12 @@ const RES_NAMES = {
   parts: '零件',
   meds: '绷带',
   antibiotics: '抗生素'
+};
+
+const RIBBON_SVGS = {
+  crate: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 9.5L12 13.5l7.5-4V18L12 22l-7.5-4V9.5zm-2-2.2L6.4 4l5.6 3-3.6 2.8-5.9-2.5zm19 0L17.6 4 12 7l3.6 2.8 5.9-2.5z"/></svg>`,
+  skip: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.5v13l10-6.5-10-6.5zm11.5 0H19v13h-2.5v-13z"/></svg>`,
+  journal: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2V4z"/><path d="M8.5 8.5h6M8.5 12h6M8.5 15.5h4"/></svg>`
 };
 
 export class GameUI {
@@ -31,12 +37,20 @@ export class GameUI {
     this.$('btn-pause').innerHTML = SVG_ICONS.pause;
     this.$('btn-lights').innerHTML = SVG_ICONS.bulbOn;
     this.$('btn-mute').innerHTML = SVG_ICONS.soundOn;
+    this.$('icon-things').innerHTML = RIBBON_SVGS.crate;
+    this.$('icon-next-period').innerHTML = RIBBON_SVGS.skip;
+    this.$('icon-journal').innerHTML = RIBBON_SVGS.journal;
   }
 
   _bindEngineListeners() {
     this.engine.listeners.phaseTransition = (phaseDef) => this.showPhaseOverlay(phaseDef);
     this.engine.listeners.choiceModal = (cfg) => this.showChoiceModal(cfg);
     this.engine.listeners.ending = (report) => this.showEndingScreen(report);
+    this.engine.listeners.thought = (text, survId) => {
+      if (this.renderer && this.renderer.showThought) {
+        this.renderer.showThought(text, survId);
+      }
+    };
     this.engine.listeners.heartbeat = (intensity) => {
       const el = this.$('fx-heartbeat');
       if (!el) return;
@@ -83,13 +97,20 @@ export class GameUI {
       }
     });
 
-    this.$('btn-pause').addEventListener('click', () => { this.sound.init(); this.engine.togglePause(); });
-    this.$('btn-speed').addEventListener('click', () => { this.sound.init(); this.engine.toggleSpeed(); });
-    this.$('btn-lights').addEventListener('click', () => { this.sound.init(); this.engine.toggleLights(); });
-    this.$('btn-mute').addEventListener('click', () => {
+    // Top-left ribbons
+    this.$('btn-things').addEventListener('click', () => {
       this.sound.init();
-      const muted = this.sound.toggleMute();
-      this.$('btn-mute').innerHTML = muted ? SVG_ICONS.soundOff : SVG_ICONS.soundOn;
+      const panel = this.$('things-panel');
+      const nowHidden = panel.classList.toggle('hidden');
+      this.$('btn-things').classList.toggle('active', !nowHidden);
+    });
+
+    this.$('btn-next-period').addEventListener('click', () => {
+      this.sound.init();
+      this.closePopover();
+      this.$('things-panel').classList.add('hidden');
+      this.$('btn-things').classList.remove('active');
+      this.engine.advancePeriod();
     });
 
     this.$('btn-open-journal').addEventListener('click', () => {
@@ -98,6 +119,26 @@ export class GameUI {
     });
     this.$('btn-close-journal').addEventListener('click', () => {
       this.$('journal-drawer').classList.add('hidden');
+    });
+
+    this.$('btn-neighbor-ribbon').addEventListener('click', () => {
+      this.sound.init();
+      const s = this.engine.state;
+      if (s && s.neighbor.admitted && s.neighbor.status === 'inside') {
+        s.uiNeighborOpen = true;
+        s.neighbor.unreadAlert = false;
+        this.renderUI();
+      }
+    });
+
+    // Top-right quiet controls
+    this.$('btn-pause').addEventListener('click', () => { this.sound.init(); this.engine.togglePause(); });
+    this.$('btn-speed').addEventListener('click', () => { this.sound.init(); this.engine.toggleSpeed(); });
+    this.$('btn-lights').addEventListener('click', () => { this.sound.init(); this.engine.toggleLights(); });
+    this.$('btn-mute').addEventListener('click', () => {
+      this.sound.init();
+      const muted = this.sound.toggleMute();
+      this.$('btn-mute').innerHTML = muted ? SVG_ICONS.soundOff : SVG_ICONS.soundOn;
     });
 
     document.querySelectorAll('.drawer-tab').forEach((btn) => {
@@ -111,14 +152,15 @@ export class GameUI {
       });
     });
 
-    this.$('btn-next-period').addEventListener('click', () => {
-      this.sound.init();
-      this.closePopover();
-      this.engine.advancePeriod();
-    });
-
+    // 3D Shelter Canvas Interactions: Drag Pan, Wheel Zoom, Subtle Mouse Parallax, Tap/Click Station
     const canvas = this.$('shelter-canvas');
     let dragState = null;
+
+    canvas.addEventListener('wheel', (e) => {
+      if (!this.engine.state || !this.engine.state.started) return;
+      e.preventDefault();
+      if (this.renderer.zoomBy) this.renderer.zoomBy(e.deltaY);
+    }, { passive: false });
 
     canvas.addEventListener('pointerdown', (e) => {
       if (!this.engine.state || !this.engine.state.started) return;
@@ -140,6 +182,13 @@ export class GameUI {
     canvas.addEventListener('pointermove', (e) => {
       if (!this.engine.state || !this.engine.state.started) return;
       const rect = canvas.getBoundingClientRect();
+
+      if (e.pointerType !== 'touch' && this.renderer.setMouseParallax) {
+        const nx = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+        const ny = ((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1;
+        this.renderer.setMouseParallax(nx, ny);
+      }
+
       if (dragState && dragState.id === e.pointerId) {
         const dx = e.clientX - dragState.lastX;
         const now = performance.now();
@@ -173,8 +222,13 @@ export class GameUI {
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
       const hitId = this.renderer.hitTestStation(px, py);
-      if (hitId) this.openStationPopover(hitId, px, py);
-      else this.closePopover();
+      if (hitId) {
+        this.openStationPopover(hitId, px, py);
+      } else {
+        this.closePopover();
+        this.$('things-panel').classList.add('hidden');
+        this.$('btn-things').classList.remove('active');
+      }
     };
 
     canvas.addEventListener('pointerup', (e) => finishPointer(e, false));
@@ -182,7 +236,7 @@ export class GameUI {
 
     this.$('popover-close').addEventListener('click', () => this.closePopover());
 
-    // Knock actions (peephole itself is directly clickable too!)
+    // Knock actions
     this.$('peephole-trigger').addEventListener('click', () => { this.sound.init(); this.engine.knockPeek(); });
     this.$('btn-knock-peek').addEventListener('click', () => { this.sound.init(); this.engine.knockPeek(); });
     this.$('btn-knock-lights').addEventListener('click', () => {
@@ -210,7 +264,6 @@ export class GameUI {
     holdBtn.addEventListener('pointercancel', endHold);
     holdBtn.addEventListener('lostpointercapture', endHold);
     holdBtn.addEventListener('contextmenu', (e) => e.preventDefault());
-    // Fallback for synthetic mouse/touch events
     holdBtn.addEventListener('mousedown', startHold);
     window.addEventListener('mouseup', endHold);
     window.addEventListener('touchend', endHold);
@@ -235,10 +288,14 @@ export class GameUI {
         const alive = s.survivors.filter(sv => sv.alive);
         if (alive.length > 1) {
           const idx = alive.findIndex(sv => sv.id === s.selectedSurvivorId);
-          this.engine.selectSurvivor(alive[(idx + 1) % alive.length].id);
+          const next = alive[(idx + 1) % alive.length];
+          this.engine.selectSurvivor(next.id);
+          this.renderer.focusOnRoomX(next.x);
         }
       } else if (e.code === 'Escape') {
         this.closePopover();
+        this.$('things-panel').classList.add('hidden');
+        this.$('btn-things').classList.remove('active');
         this.$('journal-drawer').classList.add('hidden');
         if (s.uiNeighborOpen) { s.uiNeighborOpen = false; this.renderUI(); }
       }
@@ -358,7 +415,7 @@ export class GameUI {
 
     pop.classList.remove('hidden');
     const popRect = pop.getBoundingClientRect();
-    const bottomSafe = window.innerWidth <= 640 ? 112 : 72;
+    const bottomSafe = window.innerWidth <= 640 ? 104 : 122;
     const left = Math.min(Math.max(12, px + 14), Math.max(12, window.innerWidth - popRect.width - 12));
     const top = Math.min(Math.max(76, py - 24), Math.max(76, window.innerHeight - popRect.height - bottomSafe));
     pop.style.left = `${left}px`;
@@ -388,23 +445,124 @@ export class GameUI {
     setHand('clock-hand-min', angles.m, 10.5);
   }
 
-  // Return AT MOST 1 urgent word ONLY when something is wrong (silence when healthy!)
-  _getUrgentStatus(sv) {
-    if (!sv.alive) return { text: '已逝', urgent: true };
-    if (sv.hp < 50) return { text: '重伤', urgent: true };
-    if (sv.sanity < 32) return { text: '崩溃', urgent: true };
-    if (sv.hunger < 28) return { text: '饥饿', urgent: true };
-    if (sv.hp < 75) return { text: '轻伤', urgent: true };
-    if (sv.sanity < 52) return { text: '惊恐', urgent: true };
-    if (sv.stamina < 30) return { text: '疲惫', urgent: false };
-    if (sv.hunger < 52) return { text: '微饥', urgent: false };
-    return null;
+  // Up to 2 crisp amber/red condition tags ONLY when troubled (exact Bruno style in Ref Image 2!)
+  _getConditionTags(sv) {
+    if (!sv.alive) return [{ text: '已逝', critical: true }];
+    const tags = [];
+    if (sv.hp < 48) tags.push({ text: '重伤', critical: true });
+    else if (sv.hp < 75) tags.push({ text: '轻伤', critical: false });
+
+    if (sv.sanity < 32) tags.push({ text: '精神崩溃', critical: true });
+    else if (sv.sanity < 52) tags.push({ text: '极度恐慌', critical: false });
+
+    if (sv.hunger < 28) tags.push({ text: '饥肠辘辘', critical: true });
+    else if (sv.hunger < 52) tags.push({ text: '饥饿', critical: false });
+
+    if (sv.stamina < 30) tags.push({ text: '疲惫不堪', critical: false });
+    return tags.slice(0, 2);
   }
 
   _getPortraitSrc(key, opts = {}) {
     if (key === 'chen') return './assets/portrait_chen.jpg';
     if (key === 'su') return './assets/portrait_su.jpg';
     return opts.warm ? './assets/portrait_zhou_warm.jpg' : './assets/portrait_zhou_sick.jpg';
+  }
+
+  _renderPolaroidStack(s) {
+    const stackEl = this.$('survivor-cards');
+    stackEl.innerHTML = '';
+
+    // Order: active survivor in front; remaining survivors & admitted Old Zhou peeking behind!
+    const items = [];
+    const activeSv = s.survivors.find(sv => sv.id === s.selectedSurvivorId) || s.survivors[0];
+    if (activeSv) {
+      items.push({
+        kind: 'survivor',
+        id: activeSv.id,
+        name: activeSv.name,
+        role: activeSv.role || '',
+        img: this._getPortraitSrc(activeSv.id),
+        tags: this._getConditionTags(activeSv),
+        dead: !activeSv.alive,
+        locked: false,
+        sv: activeSv
+      });
+    }
+
+    for (const sv of s.survivors) {
+      if (activeSv && sv.id === activeSv.id) continue;
+      items.push({
+        kind: 'survivor',
+        id: sv.id,
+        name: sv.name,
+        role: sv.role || '',
+        img: this._getPortraitSrc(sv.id),
+        tags: this._getConditionTags(sv),
+        dead: !sv.alive,
+        locked: false,
+        sv
+      });
+    }
+
+    const nb = s.neighbor;
+    if (nb.admitted && nb.status === 'inside') {
+      const nbTags = [];
+      if (nb.locked) nbTags.push({ text: '已反锁', critical: true });
+      nbTags.push({ text: `高烧 ${nb.fever.toFixed(1)}°C`, critical: nb.fever >= 39.0 });
+      items.push({
+        kind: 'neighbor',
+        id: 'zhou',
+        name: '老周',
+        role: '201 邻居',
+        img: this._getPortraitSrc('zhou', { warm: nb.status === 'cured' }),
+        tags: nbTags.slice(0, 2),
+        dead: false,
+        locked: nb.locked
+      });
+    }
+
+    // Render back-to-front so front active Polaroid cleanly overlaps peeking cards!
+    const slots = ['front', 'peek-1', 'peek-2'];
+    for (let i = items.length - 1; i >= 0; i--) {
+      const item = items[i];
+      const slotClass = slots[Math.min(i, slots.length - 1)];
+      const wrap = document.createElement('div');
+      wrap.className = `polaroid-wrap ${slotClass} survivor-card ${i === 0 ? 'selected' : ''} ${item.dead ? 'dead' : ''} ${item.locked ? 'locked' : ''} ${item.kind === 'neighbor' ? 'neighbor-row' : ''}`;
+      if (item.kind === 'neighbor') wrap.id = 'portrait-neighbor';
+
+      const tagsHtml = item.tags.length
+        ? `<div class="polaroid-tags">${item.tags.map(t => `<span class="polaroid-tag ${t.critical ? 'critical' : ''}">${t.text}</span>`).join('')}</div>`
+        : '';
+
+      wrap.innerHTML = `
+        <div class="polaroid-card">
+          <div class="polaroid-inner">
+            <img class="polaroid-photo" src="${item.img}" alt="${item.name}" />
+            <div class="polaroid-vignette"></div>
+            <div class="polaroid-meta">
+              <div class="polaroid-name">${item.name}</div>
+              <div class="polaroid-role">${item.role}</div>
+              ${tagsHtml}
+            </div>
+            <span class="polaroid-bio">${item.kind === 'neighbor' ? '观察' : '档案'}</span>
+          </div>
+        </div>
+      `;
+
+      wrap.addEventListener('click', () => {
+        this.sound.init();
+        if (item.kind === 'neighbor') {
+          s.uiNeighborOpen = true;
+          nb.unreadAlert = false;
+          this.renderUI();
+        } else {
+          this.engine.selectSurvivor(item.id);
+          if (item.sv) this.renderer.focusOnRoomX(item.sv.x);
+        }
+      });
+
+      stackEl.appendChild(wrap);
+    }
   }
 
   renderUI() {
@@ -420,7 +578,7 @@ export class GameUI {
     this.$('fx-sanity').style.opacity = avgSanity < 40 ? String(((40 - avgSanity) / 40) * 0.42) : '0';
 
     const period = PERIODS[s.periodIndex] || PERIODS[0];
-    this.$('hud-day').textContent = `第 ${s.day} 天`;
+    this.$('hud-day-num').textContent = String(s.day);
     this.$('hud-time-label').textContent = period.clock;
     this._updateAnalogClock(s.periodIndex);
 
@@ -442,58 +600,24 @@ export class GameUI {
       if (el) el.textContent = String(s.resources[key] || 0);
     }
 
-    // TOP-RIGHT PORTRAIT STACK (Zero clutter!)
-    const stackEl = this.$('survivor-cards');
-    stackEl.innerHTML = '';
-    for (const sv of s.survivors) {
-      const row = document.createElement('div');
-      row.className = `twom-portrait-row survivor-card ${s.selectedSurvivorId === sv.id ? 'selected' : ''} ${sv.alive ? '' : 'dead'}`;
-      const status = this._getUrgentStatus(sv);
-
-      row.innerHTML = `
-        <div class="portrait-meta">
-          <div class="portrait-name">${sv.name}</div>
-          ${status ? `<div class="portrait-alert ${status.urgent ? '' : 'soft'}">${status.text}</div>` : ''}
-        </div>
-        <div class="portrait-frame"><img src="${this._getPortraitSrc(sv.id)}" alt="${sv.name}" /></div>
-      `;
-      row.addEventListener('click', () => {
-        this.engine.selectSurvivor(sv.id);
-        this.renderer.focusOnRoomX(sv.x);
-      });
-      stackEl.appendChild(row);
-    }
-
+    // Accent rust-orange ribbon when Old Zhou is inside
     const nb = s.neighbor;
-    if (nb.admitted && nb.status === 'inside') {
-      const zRow = document.createElement('div');
-      zRow.className = 'twom-portrait-row neighbor-row';
-      zRow.id = 'portrait-neighbor';
-      zRow.innerHTML = `
-        <div class="portrait-meta">
-          <div class="portrait-name">老周</div>
-          <div class="portrait-alert ${nb.fever >= 39 || nb.locked ? '' : 'soft'}">${nb.locked ? '已反锁' : `${nb.fever.toFixed(1)}°C`}</div>
-        </div>
-        <div class="portrait-frame ${nb.locked ? 'locked' : ''}"><img src="${this._getPortraitSrc('zhou', { warm: nb.status === 'cured' })}" alt="老周" /></div>
-      `;
-      zRow.addEventListener('click', () => {
-        s.uiNeighborOpen = true;
-        nb.unreadAlert = false;
-        this.renderUI();
-      });
-      stackEl.appendChild(zRow);
+    const nbRibbon = this.$('btn-neighbor-ribbon');
+    const nbInside = nb.admitted && nb.status === 'inside';
+    nbRibbon.classList.toggle('hidden', !nbInside);
+    nbRibbon.classList.toggle('unread', Boolean(nbInside && nb.unreadAlert));
+    if (nbInside) {
+      this.$('neighbor-ribbon-text').textContent = nb.locked ? '老周 · 已锁' : `老周 · ${nb.fever.toFixed(1)}°C`;
     }
 
-    this.$('next-period-label').textContent = s.periodIndex === 3 ? '入夜' : '下一时段';
+    this.$('next-period-label').textContent = s.periodIndex === 3 ? '入夜' : '结束时段';
 
-    // Single crisp whisper line + full journal drawer
+    // Bottom-Right Torn-White-Bordered B&W Polaroid Stack
+    this._renderPolaroidStack(s);
+
+    // Journal drawer log sync
     if (this._lastLogCount !== s.logs.length) {
       this._lastLogCount = s.logs.length;
-      const latest = s.logs[0];
-      this.$('whisper-feed').innerHTML = latest
-        ? `<div class="whisper-line ${latest.tone}">${latest.text}</div>`
-        : '';
-
       this.$('event-log').innerHTML = s.logs
         .map((l) => `<div class="log-entry ${l.tone}"><div class="log-meta">第 ${l.day} 天 · ${l.period}</div><div>${l.text}</div></div>`)
         .join('');

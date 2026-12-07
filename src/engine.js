@@ -30,7 +30,8 @@ export class GameEngine {
       phaseTransition: null,
       choiceModal: null,
       ending: null,
-      heartbeat: null
+      heartbeat: null,
+      thought: null
     };
     this._hbAccum = 0;
     this._periodElapsed = 0;
@@ -99,6 +100,7 @@ export class GameEngine {
       barricade: 100,
       doorSealed: false,
       windowBoarded: false,
+      cabinetChopped: false,
       storageSearchesLeft: 3,
       loftSearched: false,
       radioListenedDay: 0,
@@ -176,7 +178,7 @@ export class GameEngine {
     }
   }
 
-  addLog(text, tone = 'normal') {
+  addLog(text, tone = 'normal', survivorId = null) {
     if (!this.state) return;
     const p = PERIODS[this.state.periodIndex] || PERIODS[0];
     this.state.logs.unshift({
@@ -186,6 +188,9 @@ export class GameEngine {
       tone
     });
     if (this.state.logs.length > 60) this.state.logs.pop();
+    if (this.listeners.thought) {
+      this.listeners.thought(text, survivorId || this.state.selectedSurvivorId);
+    }
   }
 
   addClue(text) {
@@ -458,10 +463,11 @@ export class GameEngine {
         break;
       }
       case 'chop_furniture': {
+        s.cabinetChopped = true;
         s.resources.wood += 2;
         s.resources.parts += 1;
         surv.stamina = clamp(surv.stamina - 16, 0, 100);
-        this.addLog(`${surv.name}劈开旧木柜拆出木板与五金件。剧烈的撞击声震得窗户嗡嗡作响！`, 'danger');
+        this.addLog(`${surv.name}劈开旧木柜拆出木板与五金件。剧烈的撞击声震得窗户嗡嗡作响！`, 'danger', surv.id);
         break;
       }
       case 'craft_decoy': {
