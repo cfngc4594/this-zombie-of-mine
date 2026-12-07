@@ -60,9 +60,9 @@ export const INITIAL_SURVIVORS = [
     stamina: 92,
     sanity: 88,
     floor: 1,
-    x: 0.42,
+    x: 0.64,
     targetFloor: 1,
-    targetX: 0.42,
+    targetX: 0.64,
     task: null,
     alive: true,
     accentColor: '#c9a678'
@@ -77,9 +77,9 @@ export const INITIAL_SURVIVORS = [
     stamina: 88,
     sanity: 90,
     floor: 1,
-    x: 0.62,
+    x: 0.77,
     targetFloor: 1,
-    targetX: 0.62,
+    targetX: 0.77,
     task: null,
     alive: true,
     accentColor: '#a6b8c4'
@@ -91,9 +91,9 @@ export const STATIONS = [
     id: 'door',
     name: '防盗门',
     floor: 0,
-    rx: 0.09,
-    ix: 0.184,
-    iy: 0.790,
+    rx: 0.31,
+    ix: 0.31,
+    iy: 0.79,
     icon: 'door',
     actions: [
       { id: 'barricade', label: '钉木板加固', cost: { wood: 1, parts: 1 }, noise: 38, duration: 4.5, sfx: 'hammer' },
@@ -105,33 +105,21 @@ export const STATIONS = [
     id: 'switch',
     name: '电闸',
     floor: 0,
-    rx: 0.27,
-    ix: 0.323,
-    iy: 0.728,
+    rx: 0.39,
+    ix: 0.39,
+    iy: 0.73,
     icon: 'switch',
     actions: [
       { id: 'toggle_lights', label: '开关室内灯', cost: {}, noise: 3, duration: 1.0, sfx: 'lightSwitch' }
     ]
   },
   {
-    id: 'storage',
-    name: '杂物柜',
-    floor: 0,
-    rx: 0.78,
-    ix: 0.695,
-    iy: 0.822,
-    icon: 'storage',
-    actions: [
-      { id: 'rummage_storage', label: '翻找物资', cost: {}, noise: 17, duration: 4.0, sfx: 'creak' }
-    ]
-  },
-  {
     id: 'stove',
     name: '灶台',
-    floor: 1,
-    rx: 0.20,
-    ix: 0.274,
-    iy: 0.562,
+    floor: 0,
+    rx: 0.12,
+    ix: 0.12,
+    iy: 0.76,
     icon: 'stove',
     actions: [
       { id: 'brew_tea', label: '泡茉莉花茶', phaseOnly: ['pre'], cost: { water: 1 }, noise: 8, duration: 3.0, sfx: 'click' },
@@ -140,12 +128,51 @@ export const STATIONS = [
     ]
   },
   {
+    id: 'storage',
+    name: '杂物柜',
+    floor: 0,
+    rx: 0.89,
+    ix: 0.89,
+    iy: 0.80,
+    icon: 'storage',
+    actions: [
+      { id: 'rummage_storage', label: '翻找物资', cost: {}, noise: 17, duration: 4.0, sfx: 'creak' }
+    ]
+  },
+  {
+    id: 'bed',
+    name: '床',
+    floor: 1,
+    rx: 0.11,
+    ix: 0.11,
+    iy: 0.55,
+    icon: 'bed',
+    actions: [
+      { id: 'rest', label: '躺一会儿', cost: {}, noise: 2, duration: 4.2, sfx: 'click' },
+      { id: 'heal_self', label: '包扎伤口', cost: { meds: 1 }, noise: 5, duration: 3.0, sfx: 'click' }
+    ]
+  },
+  {
+    id: 'window',
+    name: '临街窗',
+    floor: 1,
+    rx: 0.63,
+    ix: 0.63,
+    iy: 0.50,
+    icon: 'window',
+    actions: [
+      { id: 'water_plant', label: '给绿萝浇水', phaseOnly: ['pre'], cost: {}, noise: 3, duration: 2.5, sfx: 'click' },
+      { id: 'board_window', label: '钉木板封窗', cost: { wood: 1 }, noise: 36, duration: 4.0, sfx: 'hammer' },
+      { id: 'peek_window', label: '掀帘看街上', cost: {}, noise: 3, duration: 2.2, sfx: 'creak' }
+    ]
+  },
+  {
     id: 'radio',
     name: '收音机',
     floor: 1,
-    rx: 0.54,
-    ix: 0.508,
-    iy: 0.535,
+    rx: 0.74,
+    ix: 0.74,
+    iy: 0.54,
     icon: 'radio',
     actions: [
       { id: 'listen_radio', label: '听广播', cost: {}, noise: 14, duration: 3.0, sfx: 'radio' }
@@ -155,9 +182,9 @@ export const STATIONS = [
     id: 'workbench',
     name: '工作台',
     floor: 1,
-    rx: 0.72,
-    ix: 0.640,
-    iy: 0.538,
+    rx: 0.91,
+    ix: 0.91,
+    iy: 0.54,
     icon: 'workbench',
     actions: [
       { id: 'craft_meds', label: '做绷带', cost: { parts: 1, water: 1 }, noise: 12, duration: 3.5, sfx: 'creak' },
@@ -166,39 +193,12 @@ export const STATIONS = [
     ]
   },
   {
-    id: 'window',
-    name: '临街窗',
-    floor: 1,
-    rx: 0.90,
-    ix: 0.790,
-    iy: 0.525,
-    icon: 'window',
-    actions: [
-      { id: 'water_plant', label: '给绿萝浇水', phaseOnly: ['pre'], cost: {}, noise: 3, duration: 2.5, sfx: 'click' },
-      { id: 'board_window', label: '钉木板封窗', cost: { wood: 1 }, noise: 36, duration: 4.0, sfx: 'hammer' },
-      { id: 'peek_window', label: '掀帘看街上', cost: {}, noise: 3, duration: 2.2, sfx: 'creak' }
-    ]
-  },
-  {
-    id: 'bed',
-    name: '床',
-    floor: 2,
-    rx: 0.20,
-    ix: 0.272,
-    iy: 0.312,
-    icon: 'bed',
-    actions: [
-      { id: 'rest', label: '躺一会儿', cost: {}, noise: 2, duration: 4.2, sfx: 'click' },
-      { id: 'heal_self', label: '包扎伤口', cost: { meds: 1 }, noise: 5, duration: 3.0, sfx: 'click' }
-    ]
-  },
-  {
     id: 'neighbor_cot',
     name: '北侧隔间',
     floor: 2,
-    rx: 0.50,
-    ix: 0.486,
-    iy: 0.312,
+    rx: 0.65,
+    ix: 0.65,
+    iy: 0.30,
     icon: 'neighbor_cot',
     actions: [
       { id: 'inspect_neighbor', label: '看老周', requiresNeighbor: true, cost: {}, noise: 4, duration: 1.0, sfx: 'creak' },
@@ -209,9 +209,9 @@ export const STATIONS = [
     id: 'rain_collector',
     name: '集水桶',
     floor: 2,
-    rx: 0.87,
-    ix: 0.748,
-    iy: 0.312,
+    rx: 0.89,
+    ix: 0.89,
+    iy: 0.30,
     icon: 'rain_collector',
     actions: [
       { id: 'collect_water', label: '收雨水', cost: {}, noise: 10, duration: 3.5, sfx: 'click' },
